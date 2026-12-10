@@ -82,3 +82,6 @@ test/
 !package/ego-browser/test/*.test.js
 # Translated skill (local only)
 skills/ego-browser/SKILL.zh.md
+
+# Local RPM build outputs
+dist-rpm/
