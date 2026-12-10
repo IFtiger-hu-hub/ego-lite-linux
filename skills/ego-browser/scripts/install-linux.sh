@@ -149,7 +149,18 @@ detect_chrome() {
     /usr/bin/chromium \
     /usr/bin/chromium-browser \
     /opt/google/chrome/chrome \
-    /snap/bin/chromium
+    /snap/bin/chromium \
+    microsoft-edge-stable \
+    microsoft-edge \
+    /usr/bin/microsoft-edge \
+    /usr/bin/microsoft-edge-stable \
+    /opt/microsoft/msedge/microsoft-edge \
+    brave-browser \
+    brave-browser-stable \
+    /usr/bin/brave-browser \
+    vivaldi-stable \
+    vivaldi \
+    opera
   do
     if [[ "$candidate" == /* ]]; then
       if [ -x "$candidate" ]; then
@@ -242,6 +253,8 @@ Install complete (ego-shaped Linux host — not Citro/macOS ego lite).
 Next:
   command -v ego-browser
   ego-browser --doctor
+  ego-browser --import-profile --list          # inspect Edge/Chrome/Chromium profiles
+  ego-browser --import-profile edge            # or chrome / chromium / brave / vivaldi / opera
   ego-browser nodejs <<'EOFJS'
 console.log('ego-browser ready')
 EOFJS

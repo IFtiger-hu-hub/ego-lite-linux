@@ -1155,3 +1155,48 @@ test("successful reload commits only browser launch configuration", async () => 
     }
   });
 });
+
+test("stop-browser and reload forceRestart cycle the browser even when config is unchanged", async () => {
+  await withTempDir(async (dir) => {
+    const config = testConfig(dir);
+    const probe = await startCdpProbe();
+    config.cdpPort = probe.port;
+    let ensureCount = 0;
+    let killCount = 0;
+
+    const daemon = await startDaemon({
+      config,
+      ensureChrome: async (received) => {
+        ensureCount++;
+        return {
+          pid: 100 + ensureCount,
+          cdpPort: received.cdpPort,
+          userDataDir: received.userDataDir,
+          path: "/usr/bin/microsoft-edge",
+          async kill() {
+            killCount++;
+          },
+        };
+      },
+      connectCdp: async () => fakeCdp(),
+    });
+    try {
+      const stopRes = await rpcCall(daemon.socketPath, "stop-browser");
+      assert.deepEqual(stopRes, { ok: true });
+      assert.equal(killCount, 1);
+
+      const reloadRes = await rpcCall(daemon.socketPath, "reload", {
+        config,
+        forceRestart: true,
+      });
+      assert.deepEqual(reloadRes, { ok: true });
+      assert.equal(ensureCount, 2);
+
+      const doctorRes = await rpcCall(daemon.socketPath, "doctor");
+      assert.equal(doctorRes.importedProfile, null);
+    } finally {
+      await daemon.close();
+      await probe.close();
+    }
+  });
+});

@@ -21,13 +21,13 @@ ego lite ships as a macOS app. This repository uses the upstream `ego-browser` s
 | **Same agent interface** | Agents keep writing `ego-browser` JavaScript heredocs — snapshot, click, fill, wait, goto, screenshot. No new API to learn. |
 | **One shared browser** | A daemon supervises a single Chromium with your profile, so logins carry over instead of living in a throwaway automation profile. |
 | **Task Spaces on stock Chromium** | Spaces are modelled as tab sets with ownership, so an agent's tabs stay separate from yours, and you can take a Space over mid-task. |
-| **CDP only** | No kernel patches, no forked browser build. Chrome or Chromium from your distro is enough. |
+| **CDP only** | No kernel patches, no forked browser build. Chrome, Chromium, Edge, Brave, Vivaldi, or Opera from your distro is enough. |
 
 ## Requirements
 
-- Linux, or WSL with a Linux-side Chrome/Chromium
+- Linux, or WSL with a Linux-side Chromium-family browser (Chrome, Chromium, Microsoft Edge, Brave, Vivaldi, Opera)
 - Node.js ≥ 22
-- Chrome/Chromium for a live browser (unit tests run without it)
+- A Chromium-based browser for live runs (unit tests run without it)
 
 ## Install
 
@@ -45,6 +45,19 @@ Do **not** run `skills/ego-browser/scripts/install.sh` here — that is the upst
 
 Headed mode wants a display (WSLg or native `DISPLAY`); otherwise set `EGO_HEADLESS=1`. For a non-standard browser, set `EGO_CHROME_PATH=/path/to/chrome`. With no browser installed at all, `--doctor` still answers and reports `chromeError` telling you so.
 
+### Migrating login state (Edge / Chrome / Chromium / Brave / Vivaldi / Opera)
+
+Copy cookies, storage, and bookmarks into ego's isolated profile without touching your live browser data:
+
+```bash
+ego-browser --import-profile --list          # list detected browsers & profiles
+ego-browser --import-profile edge            # import Microsoft Edge (and match browser engine)
+ego-browser --import-profile chrome          # import Google Chrome
+ego-browser --import-profile auto --profile "Profile 1"
+```
+
+Uses read-only `sqlite3` online `.backup` when available so WAL-mode cookie DBs stay safe even while Edge or Chrome is open, and updates `~/.config/ego-lite/config.json` (`chromePath`) to match the source browser family so Linux KWallet/GNOME Keyring cookie decryption works natively. Pass `--keep-browser` to keep your existing `chromePath`, or `--include-passwords` / `--include-extensions` when needed.
+
 Full install notes and troubleshooting: [`skills/ego-browser/references/install.md`](skills/ego-browser/references/install.md) (section **Install steps (Linux / WSL)**).
 
 ## Usage
@@ -61,7 +74,7 @@ The agent picks up the `ego-browser` skill, reuses an existing agent-owned tab f
 
 Current release: [v0.2.0](https://github.com/iagogfe/ego-lite-linux/releases/latest). Changes per version are in [CHANGELOG.md](CHANGELOG.md).
 
-MVP. The daemon, CDP bridge, Task Spaces, CLI shim, doctor diagnostics, stale-socket recovery, and Chrome respawn all work, and the manual acceptance checklist passes on headed Linux Chrome. Two agents on the same site each stay in their own Space, a reader no longer stalls while another client opens tabs, and a client whose own renderer freezes is told so in about 300ms instead of waiting out a timeout. Treat it as early software: the surface is smaller than the macOS app, and profile seeding is not implemented yet because copying a live Chrome profile can corrupt it.
+MVP. The daemon, CDP bridge, Task Spaces, CLI shim, doctor diagnostics, stale-socket recovery, Chrome respawn, and live-safe profile migration (`--import-profile`) for Edge/Chrome/Chromium/Brave/Vivaldi/Opera all work, and the manual acceptance checklist passes on headed Linux Chrome. Two agents on the same site each stay in their own Space, a reader no longer stalls while another client opens tabs, and a client whose own renderer freezes is told so in about 300ms instead of waiting out a timeout. Treat it as early software: the surface is smaller than the macOS app.
 
 Details and internals: [`package/ego-linux-host/README.md`](package/ego-linux-host/README.md).
 Design spec: [`docs/superpowers/specs/2026-07-23-ego-linux-host-design.md`](docs/superpowers/specs/2026-07-23-ego-linux-host-design.md).

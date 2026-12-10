@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { loadConfig } from "./config.js";
+import { loadConfig, updateFileConfig } from "./config.js";
 
 test("loadConfig honors EGO_HEADLESS and EGO_CDP_PORT", async () => {
   const cfg = await loadConfig({
@@ -62,6 +62,25 @@ test("loadConfig env wins over config.json", async () => {
   }
 });
 
+test("updateFileConfig creates and merges config.json cleanly", async () => {
+  const base = join(tmpdir(), `ego-cfg-update-${process.pid}`);
+  const configDir = join(base, "config");
+  const env = {
+    EGO_CONFIG_DIR: configDir,
+    EGO_DATA_DIR: join(base, "data"),
+  };
+  try {
+    await updateFileConfig({ headless: true, cdpPort: 9555 }, env);
+    await updateFileConfig({ chromePath: "/usr/bin/microsoft-edge" }, env);
+    const cfg = await loadConfig(env);
+    assert.equal(cfg.headless, true);
+    assert.equal(cfg.cdpPort, 9555);
+    assert.equal(cfg.chromePath, "/usr/bin/microsoft-edge");
+  } finally {
+    await rm(base, { recursive: true, force: true });
+  }
+});
+
 test("loadConfig reads optional config.json when env absent", async () => {
   const base = join(tmpdir(), `ego-cfg-file-${process.pid}`);
   const configDir = join(base, "config");
@@ -87,6 +106,25 @@ test("loadConfig reads optional config.json when env absent", async () => {
     assert.equal(cfg.hostSocket, "/tmp/custom.sock");
     assert.equal(cfg.userDataDir, "/tmp/custom-profile");
     assert.equal(cfg.dataDir, "/tmp/ego-cfg-file-data");
+  } finally {
+    await rm(base, { recursive: true, force: true });
+  }
+});
+
+test("updateFileConfig creates and merges config.json cleanly", async () => {
+  const base = join(tmpdir(), `ego-cfg-update-${process.pid}`);
+  const configDir = join(base, "config");
+  const env = {
+    EGO_CONFIG_DIR: configDir,
+    EGO_DATA_DIR: join(base, "data"),
+  };
+  try {
+    await updateFileConfig({ headless: true, cdpPort: 9555 }, env);
+    await updateFileConfig({ chromePath: "/usr/bin/microsoft-edge" }, env);
+    const cfg = await loadConfig(env);
+    assert.equal(cfg.headless, true);
+    assert.equal(cfg.cdpPort, 9555);
+    assert.equal(cfg.chromePath, "/usr/bin/microsoft-edge");
   } finally {
     await rm(base, { recursive: true, force: true });
   }

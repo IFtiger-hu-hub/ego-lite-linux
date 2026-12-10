@@ -1,5 +1,5 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import {
   defaultCdpPort,
   defaultConfigDir,
@@ -20,7 +20,7 @@ export type HostConfig = {
 };
 
 /** Optional fields from ~/.config/ego-lite/config.json */
-type FileConfig = {
+export type FileConfig = {
   chromePath?: string | null;
   userDataDir?: string;
   cdpPort?: number;
@@ -28,7 +28,7 @@ type FileConfig = {
   hostSocket?: string;
 };
 
-function configFilePath(env: NodeJS.ProcessEnv): string {
+export function configFilePath(env: NodeJS.ProcessEnv = process.env): string {
   return join(defaultConfigDir(env), "config.json");
 }
 
@@ -46,6 +46,22 @@ async function readFileConfig(env: NodeJS.ProcessEnv): Promise<FileConfig> {
     if (code === "ENOENT" || code === "ENOTDIR") return {};
     throw err;
   }
+}
+
+/**
+ * Merge `patch` into ~/.config/ego-lite/config.json and write it to disk.
+ * Returns the path of the written config file.
+ */
+export async function updateFileConfig(
+  patch: Partial<FileConfig>,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string> {
+  const path = configFilePath(env);
+  const existing = await readFileConfig(env);
+  const next: FileConfig = { ...existing, ...patch };
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, JSON.stringify(next, null, 2) + "\n", "utf8");
+  return path;
 }
 
 function parseTruthy(raw: string | undefined): boolean | undefined {

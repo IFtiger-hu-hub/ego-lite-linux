@@ -50,14 +50,20 @@ bash skills/ego-browser/scripts/install-linux.sh --no-doctor
 bash skills/ego-browser/scripts/install-linux.sh --doctor   # default
 ```
 
-### Optional profile seed (`--seed-chrome`) — risky, off by default
+### Migrating login state (`--import-profile`) — Edge, Chrome, Chromium & more
 
-Copying cookies/logins from your **system Chrome** into the ego profile is **not** done by default and is not wired into the installer yet.
+You can import cookies, web storage, and bookmarks from Microsoft Edge, Google Chrome, Chromium, Brave, Vivaldi, or Opera into ego's isolated profile:
 
-- A future installer `--seed-chrome` would copy only selected Default-profile dirs **when the source Chrome is fully closed**.
-- Seeding while Chrome is running (or blindly copying a live profile) can **corrupt Chrome data**. Leave seeding disabled unless you understand that risk.
+```bash
+ego-browser --import-profile --list          # inspect detected browsers & profiles
+ego-browser --import-profile edge            # import Microsoft Edge login state
+ego-browser --import-profile chrome          # import Google Chrome login state
+ego-browser --import-profile auto --profile "Profile 1"
+```
 
-Until an explicit, guarded implementation lands, use Chrome’s own export/import or sign in again inside the ego profile.
+- **Live-safe SQLite snapshot**: uses `sqlite3 -readonly` online `.backup` when `sqlite3` is on `PATH` (falling back to file + `-wal`/`-shm` copy) and skips `LOCK`/`LOG` lockfiles, leaving your source browser untouched.
+- **Linux keyring compatibility**: Chromium encrypts `v11` cookies per browser (`Microsoft Edge Safe Storage`, `Chrome Safe Storage`, etc.), so `--import-profile` updates `~/.config/ego-lite/config.json` (`chromePath`) to launch the matching browser family unless `--keep-browser` is set.
+- **Optional extras**: pass `--include-passwords` to also copy `Login Data`, `--include-extensions` to copy extensions, or `--source-dir <path>` for a custom profile directory.
 
 ### Headed vs headless (WSL notes)
 

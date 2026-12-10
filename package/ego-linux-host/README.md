@@ -32,8 +32,8 @@ Notes:
 - This is the **ego-shaped Linux host**, not the Citro/macOS ego lite DMG. Do not run `skills/ego-browser/scripts/install.sh` on Linux.
 - Ensure `~/.local/bin` is on your `PATH` (`export PATH="$HOME/.local/bin:$PATH"`).
 - Headed: prefer WSLg / native display (`DISPLAY` set). Headless: `export EGO_HEADLESS=1`.
-- Non-standard Chrome: `export EGO_CHROME_PATH=/path/to/chrome`.
-- **Profile seed** (future `--seed-chrome`) is not implemented yet and is **risky** (it can corrupt a live Chrome profile). See install docs.
+- Non-standard Chrome/Edge/Chromium: `export EGO_CHROME_PATH=/path/to/browser`.
+- **Login-state migration (`--import-profile`)**: supports `edge`, `chrome`, `chromium`, `brave`, `vivaldi`, `opera` (plus `edge-beta` / `chrome-beta` / `--source-dir`). Uses `sqlite3 -readonly` online `.backup` when available and updates `config.json` `chromePath` so Linux keyring-encrypted cookies decrypt natively.
 
 Details and troubleshooting: [`skills/ego-browser/references/install.md`](../../skills/ego-browser/references/install.md) (section **Install steps (Linux / WSL)**).
 
@@ -88,7 +88,7 @@ Without Chrome + display, skip the smoke script; unit/integration tests still pa
 
 ## Diagnostics (`ego-browser --doctor`)
 
-Reports (among others): `chromePath`, `chromeRunning`, `chromeError`, `cdpPort`, `cdpUp`, `profileDir`, `socketPath`, `daemonPid`, `spaceCount`, `selectedSpace`, `headless`, `displayEnv`, `harnessPath`.
+Reports (among others): `chromePath`, `chromeRunning`, `chromeError`, `cdpPort`, `cdpUp`, `profileDir`, `socketPath`, `daemonPid`, `spaceCount`, `selectedSpace`, `headless`, `displayEnv`, `importedProfile`, `harnessPath`.
 
 Hardening behavior:
 
@@ -103,6 +103,20 @@ The CLI resolves the current effective host configuration and sends it with `--r
 - Changes to `headless`, `chromePath`, `userDataDir`, or `cdpPort` restart Chromium while preserving task spaces.
 - If those browser-launch fields are unchanged, reload only reconnects the CDP browser connection.
 - If the restart fails, reload reports `EGO_BROWSER_UNAVAILABLE`.
+
+### Migrating login state (`ego-browser --import-profile`)
+
+```bash
+ego-browser --list-browsers
+ego-browser --import-profile edge
+ego-browser --import-profile chrome --profile "Profile 1"
+ego-browser --import-profile auto --include-passwords --include-extensions
+```
+
+- Copies `Network/Cookies`, `Cookies`, `Local Storage/leveldb`, `Session Storage`, `IndexedDB`, `SharedStorage`, `WebStorage`, `Bookmarks`, `Web Data`, sanitized `Preferences`, and `Local State` into `<dataDir>/profile` via an atomic staged swap.
+- Snapshots SQLite files using `sqlite3 -readonly ... ".backup ..."` when `sqlite3` is installed (falling back to file + `-wal`/`-shm` copy).
+- Updates `~/.config/ego-lite/config.json` (`chromePath`) to match the imported browser family unless `--keep-browser` is passed, preserving Linux OS keyring cookie decryption (`Microsoft Edge Safe Storage`, `Chrome Safe Storage`, etc.).
+- If `ego-linux-hostd` is already running, stops the managed browser first, swaps the profile, and restarts it with `reload` (`forceRestart: true`) unless `--no-reload` is passed.
 
 ## Source layout
 

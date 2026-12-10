@@ -38,6 +38,7 @@ import {
   type RpcResponse,
 } from "./rpc.js";
 import { SpaceManager } from "./space-manager.js";
+import { readImportMetadata } from "./profile-import.js";
 
 // Read rather than hardcode: this is what --doctor, the client handshake and
 // the status payload report, and a literal only stays right while someone
@@ -529,25 +530,36 @@ export async function startDaemon(
         chromeStartupError,
       );
     }
+    if (method === "stop-browser") {
+      await shutdownBrowser();
+      return { ok: true };
+    }
     if (method === "reload") {
       const requestedConfig = params?.config as HostConfig | undefined;
-      if (!requestedConfig || !browserConfigChanged(config, requestedConfig)) {
+      const forceRestart = Boolean(params?.forceRestart);
+      if (
+        (!requestedConfig || !browserConfigChanged(config, requestedConfig)) &&
+        !forceRestart
+      ) {
         await reconnectBrowser();
         return { ok: true };
       }
 
+      const effectiveConfig = requestedConfig ?? config;
       const previousBrowserConfig = browserConfig(config);
       let newChrome: ChromeHandle | null = null;
       try {
         await shutdownBrowser();
-        newChrome = await ensureChromeFn(requestedConfig);
-        chrome = newChrome;
-        cdp = await connectCdpFn(
-          requestedConfig.cdpPort,
-          newChrome.webSocketDebuggerUrl,
-        );
-        detachForward = runtime.attachCdpForwarding();
-        Object.assign(config, browserConfig(requestedConfig));
+        if (!options.skipChrome) {
+          newChrome = await ensureChromeFn(effectiveConfig);
+          chrome = newChrome;
+          cdp = await connectCdpFn(
+            effectiveConfig.cdpPort,
+            newChrome.webSocketDebuggerUrl,
+          );
+          detachForward = runtime.attachCdpForwarding();
+        }
+        Object.assign(config, browserConfig(effectiveConfig));
         chromeStartupError = null;
       } catch (err) {
         if (detachForward) {
@@ -650,7 +662,9 @@ export async function startDaemon(
             id = msg.id;
             const result = await spaceManager.runForClient(clientId, () => {
               const call = () => handleRequest(msg.method, msg.params);
-              if (msg.method === "reload") return runExclusive(call);
+              if (msg.method === "reload" || msg.method === "stop-browser") {
+                return runExclusive(call);
+              }
               if (msg.method.startsWith("ego.")) return runConcurrent(call);
               return call();
             });
@@ -811,6 +825,7 @@ async function buildDoctor(
       : null,
     headless: config.headless,
     displayEnv: Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY),
+    importedProfile: await readImportMetadata(config.userDataDir),
     // Resolved by the CLI shim (daemon does not know the harness layout).
     harnessPath: null,
   };

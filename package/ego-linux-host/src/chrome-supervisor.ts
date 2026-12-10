@@ -7,7 +7,7 @@ import { connect as netConnect } from "node:net";
 import type { HostConfig } from "./config.js";
 import { makeEgoError } from "./errors.js";
 
-/** Ordered bare names and absolute fallbacks for Chrome/Chromium. */
+/** Ordered bare names and absolute fallbacks for Chrome/Chromium-family browsers. */
 export const DEFAULT_CHROME_CANDIDATES = [
   "google-chrome-stable",
   "google-chrome",
@@ -15,6 +15,20 @@ export const DEFAULT_CHROME_CANDIDATES = [
   "chromium-browser",
   "/usr/bin/google-chrome",
   "/usr/bin/chromium",
+  "microsoft-edge-stable",
+  "microsoft-edge",
+  "/usr/bin/microsoft-edge",
+  "/usr/bin/microsoft-edge-stable",
+  "/opt/microsoft/msedge/microsoft-edge",
+  "brave-browser",
+  "brave-browser-stable",
+  "/usr/bin/brave-browser",
+  "/opt/brave.com/brave/brave-browser",
+  "vivaldi-stable",
+  "vivaldi",
+  "/usr/bin/vivaldi",
+  "opera",
+  "/usr/bin/opera",
 ] as const;
 
 export type ResolveChromePathOptions = {
@@ -235,7 +249,7 @@ export async function ensureChrome(
   if (!chromePath) {
     throw makeEgoError(
       "EGO_BROWSER_UNAVAILABLE",
-      "Chrome/Chromium binary not found. Set EGO_CHROME_PATH or install google-chrome / chromium.",
+      "Chromium-based browser binary not found. Set EGO_CHROME_PATH or install google-chrome, chromium, or microsoft-edge.",
     );
   }
 
